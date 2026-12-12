@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>정렬 알고리즘 비교 시뮬레이터 (버블 정렬 vs 선택 정렬)</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 가독성이 뛰어난 Noto Sans KR 폰트 로드 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #0f172a; /* 어두운 배경으로 교실 TV 시인성 극대화 */
+            color: #f8fafc;
+            user-select: none;
+        }
+        /* 막대 애니메이션 부드럽게 처리 */
+        .bar-transition {
+            transition: height 0.25s ease, background-color 0.2s ease, transform 0.25s ease;
+        }
+        /* 커스텀 슬라이더 스타일 */
+        input[type=range] {
+            height: 12px;
+            -webkit-appearance: none;
+            background: #334155;
+            border-radius: 8px;
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            border: 3px solid #ffffff;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col p-4 md:p-6 lg:p-8">
+
+    <!-- 상단 헤더 및 범례 -->
+    <header class="flex flex-col lg:flex-row justify-between items-center bg-slate-800/90 border border-slate-700 rounded-2xl p-4 md:p-6 mb-6 shadow-xl gap-4">
+        <div>
+            <h1 class="text-2xl md:text-4xl font-black tracking-tight text-sky-400">
+                📊 정렬 알고리즘 대결: 버블 vs 선택
+            </h1>
+            <p class="text-slate-300 text-base md:text-xl mt-1 font-medium">
+                10개의 무작위 숫자를 정렬하며 <span class="text-amber-400 font-bold">비교</span>와 <span class="text-rose-400 font-bold">교환</span> 횟수를 비교해 봅시다!
+            </p>
+        </div>
+
+        <!-- 색상 상태 범례 (TV 가독성 고려) -->
+        <div class="flex flex-wrap justify-center gap-3 md:gap-5 bg-slate-900/80 px-5 py-3 rounded-xl border border-slate-700 text-base md:text-lg font-bold">
+            <div class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded bg-sky-500 inline-block"></span>
+                <span>기본</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded bg-amber-400 inline-block"></span>
+                <span class="text-amber-300">비교 중</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded bg-purple-500 inline-block"></span>
+                <span class="text-purple-300">최솟값 후보</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded bg-rose-500 inline-block"></span>
+                <span class="text-rose-300">교환!</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded bg-emerald-500 inline-block"></span>
+                <span class="text-emerald-300">정렬 완료</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 비교 영역 (좌: 버블 정렬 / 우: 선택 정렬) -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        
+        <!-- 왼쪽 패널: 버블 정렬 -->
+        <section class="bg-slate-800 border-2 border-slate-700 rounded-3xl p-5 md:p-6 flex flex-col justify-between shadow-2xl">
+            <div>
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl md:text-3xl font-black text-white flex items-center gap-2">
+                        🫧 버블 정렬 <span class="text-base md:text-lg font-normal text-slate-400">(Bubble Sort)</span>
+                    </h2>
+                    <span id="bubble-badge" class="px-4 py-1.5 rounded-full text-base md:text-lg font-bold bg-slate-700 text-slate-200">
+                        대기 중
+                    </span>
+                </div>
+
+                <!-- 비교 / 교환 카운터 박스 -->
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="bg-slate-900/90 border border-amber-500/40 rounded-2xl p-3 md:p-4 text-center">
+                        <div class="text-amber-400 text-lg md:text-xl font-bold">👀 비교 횟수</div>
+                        <div id="bubble-comp" class="text-4xl md:text-5xl font-black text-white mt-1">0</div>
+                    </div>
+                    <div class="bg-slate-900/90 border border-rose-500/40 rounded-2xl p-3 md:p-4 text-center">
+                        <div class="text-rose-400 text-lg md:text-xl font-bold">🔄 교환 횟수</div>
+                        <div id="bubble-swap" class="text-4xl md:text-5xl font-black text-white mt-1">0</div>
+                    </div>
+                </div>
+
+                <!-- 현재 단계 설명 텍스트 -->
+                <div class="bg-slate-950/70 rounded-xl p-3.5 mb-4 border border-slate-700/80 min-h-[64px] flex items-center justify-center text-center">
+                    <p id="bubble-status" class="text-lg md:text-2xl font-bold text-sky-200">
+                        시작 또는 한 단계 실행 버튼을 눌러주세요.
+                    </p>
+                </div>
+            </div>
+
+            <!-- 막대 그래프 영역 -->
+            <div id="bubble-bars" class="h-64 md:h-80 bg-slate-900/60 rounded-2xl p-4 pt-10 flex items-end justify-around gap-2 border border-slate-700/50">
+                <!-- JS로 10개 막대 동적 생성 -->
+            </div>
+        </section>
+
+        <!-- 오른쪽 패널: 선택 정렬 -->
+        <section class="bg-slate-800 border-2 border-slate-700 rounded-3xl p-5 md:p-6 flex flex-col justify-between shadow-2xl">
+            <div>
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl md:text-3xl font-black text-white flex items-center gap-2">
+                        🎯 선택 정렬 <span class="text-base md:text-lg font-normal text-slate-400">(Selection Sort)</span>
+                    </h2>
+                    <span id="selection-badge" class="px-4 py-1.5 rounded-full text-base md:text-lg font-bold bg-slate-700 text-slate-200">
+                        대기 중
+                    </span>
+                </div>
+
+                <!-- 비교 / 교환 카운터 박스 -->
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="bg-slate-900/90 border border-amber-500/40 rounded-2xl p-3 md:p-4 text-center">
+                        <div class="text-amber-400 text-lg md:text-xl font-bold">👀 비교 횟수</div>
+                        <div id="selection-comp" class="text-4xl md:text-5xl font-black text-white mt-1">0</div>
+                    </div>
+                    <div class="bg-slate-900/90 border border-rose-500/40 rounded-2xl p-3 md:p-4 text-center">
+                        <div class="text-rose-400 text-lg md:text-xl font-bold">🔄 교환 횟수</div>
+                        <div id="selection-swap" class="text-4xl md:text-5xl font-black text-white mt-1">0</div>
+                    </div>
+                </div>
+
+                <!-- 현재 단계 설명 텍스트 -->
+                <div class="bg-slate-950/70 rounded-xl p-3.5 mb-4 border border-slate-700/80 min-h-[64px] flex items-center justify-center text-center">
+                    <p id="selection-status" class="text-lg md:text-2xl font-bold text-sky-200">
+                        시작 또는 한 단계 실행 버튼을 눌러주세요.
+                    </p>
+                </div>
+            </div>
+
+            <!-- 막대 그래프 영역 -->
+            <div id="selection-bars" class="h-64 md:h-80 bg-slate-900/60 rounded-2xl p-4 pt-10 flex items-end justify-around gap-2 border border-slate-700/50">
+                <!-- JS로 10개 막대 동적 생성 -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 하단 컨트롤 바 (교실 전자칠판/TV 터치 및 원거리 시인성 최적화) -->
+    <footer class="bg-slate-800 border border-slate-700 rounded-2xl p-4 md:p-6 shadow-xl">
+        <div class="flex flex-col xl:flex-row items-center justify-between gap-6">
+            
+            <!-- 실행 버튼 그룹 -->
+            <div class="flex flex-wrap justify-center gap-3 md:gap-4 w-full xl:w-auto">
+                <button id="btn-new" class="px-5 py-3.5 md:px-6 md:py-4 rounded-xl bg-slate-600 hover:bg-slate-500 active:scale-95 text-white font-black text-lg md:text-2xl transition shadow-lg flex items-center gap-2 cursor-pointer">
+                    🎲 새 숫자 생성
+                </button>
+                <button id="btn-reset" class="px-5 py-3.5 md:px-6 md:py-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-black text-lg md:text-2xl transition shadow-lg flex items-center gap-2 cursor-pointer">
+                    ↺ 처음부터
+                </button>
+                <button id="btn-play" class="px-6 py-3.5 md:px-8 md:py-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black text-lg md:text-2xl transition shadow-lg flex items-center gap-2 cursor-pointer min-w-[180px] justify-center">
+                    ▶️ 자동 실행
+                </button>
+                <button id="btn-step" class="px-6 py-3.5 md:px-8 md:py-4 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-black text-lg md:text-2xl transition shadow-lg flex items-center gap-2 cursor-pointer">
+                    ⏭️ 한 단계 실행
+                </button>
+            </div>
+
+            <!-- 속도 조절 슬라이더 -->
+            <div class="flex items-center gap-4 bg-slate-900 px-6 py-3.5 rounded-xl border border-slate-700 w-full xl:w-auto justify-center">
+                <label for="speed-slider" class="text-lg md:text-2xl font-bold text-slate-200 whitespace-nowrap">
+                    ⚡ 속도:
+                </label>
+                <input type="range" id="speed-slider" min="1" max="5" value="3" class="w-40 md:w-56">
+                <span id="speed-label" class="text-lg md:text-2xl font-black text-sky-400 min-w-[90px] text-right">
+                    보통 (3단계)
+                </span>
+            </div>
+
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * 정렬 알고리즘 비교 시뮬레이터 로직
+         * - 10개의 동일한 무작위 배열을 생성하여 버블 정렬과 선택 정렬에 각각 적용
+         * - 제너레이터(Generator) 패턴을 사용하여 한 단계(Step)씩 정밀하게 제어 가능
+         */
+
+        const ARRAY_SIZE = 10;
+        let initialArray = [];
+        let isPlaying = false;
+        let timerId = null;
+
+        // 속도 단계별 지연 시간 (ms)
+        const SPEED_MAP = {
+            1: { delay: 1400, label: '매우 느림' },
+            2: { delay: 900,  label: '느림' },
+            3: { delay: 500,  label: '보통' },
+            4: { delay: 220,  label: '빠름' },
+            5: { delay: 70,   label: '매우 빠름' }
+        };
+
+        // 각 알고리즘 상태 객체
+        let bubbleState = null;
+        let selectionState = null;
+
+        // DOM 요소 참조
+        const elBubbleBars = document.getElementById('bubble-bars');
+        const elSelectionBars = document.getElementById('selection-bars');
+        const elBubbleComp = document.getElementById('bubble-comp');
+        const elBubbleSwap = document.getElementById('bubble-swap');
+        const elBubbleStatus = document.getElementById('bubble-status');
+        const elBubbleBadge = document.getElementById('bubble-badge');
+
+        const elSelectionComp = document.getElementById('selection-comp');
+        const elSelectionSwap = document.getElementById('selection-swap');
+        const elSelectionStatus = document.getElementById('selection-status');
+        const elSelectionBadge = document.getElementById('selection-badge');
+
+        const btnNew = document.getElementById('btn-new');
+        const btnReset = document.getElementById('btn-reset');
+        const btnPlay = document.getElementById('btn-play');
+        const btnStep = document.getElementById('btn-step');
+        const speedSlider = document.getElementById('speed-slider');
+        const speedLabel = document.getElementById('speed-label');
+
+        /**
+         * 중복 없는 10~99 사이의 무작위 숫자 10개 생성
+         */
+        function generateRandomArray() {
+            const set = new Set();
+            while (set.size < ARRAY_SIZE) {
+                set.add(Math.floor(Math.random() * 85) + 15); // 15 ~ 99
+            }
+            return Array.from(set);
+        }
+
+        /**
+         * 버블 정렬 제너레이터
+         * 한 번의 비교와 한 번의 교환을 각각 독립된 스텝으로 yield하여 학생들이 과정을 명확히 보게 함
+         */
+        function* createBubbleGenerator(arr) {
+            const n = arr.length;
+            let comp = 0;
+            let swap = 0;
+            const sortedIndices = [];
+
+            for (let i = 0; i < n - 1; i++) {
+                let swappedInPass = false;
+                for (let j = 0; j < n - 1 - i; j++) {
+                    comp++;
+                    yield {
+                        arr: [...arr],
+                        comparing: [j, j + 1],
+                        swapping: [],
+                        minIdx: -1,
+                        sorted: [...sortedIndices],
+                        comp,
+                        swap,
+                        done: false,
+                        msg: `${arr[j]}와(과) ${arr[j + 1]} 크기 비교`
+                    };
+
+                    if (arr[j] > arr[j + 1]) {
+                        // 값 교환
+                        const temp = arr[j];
+                        arr[j] = arr[j + 1];
+                        arr[j + 1] = temp;
+                        swap++;
+                        swappedInPass = true;
+
+                        yield {
+                            arr: [...arr],
+                            comparing: [],
+                            swapping: [j, j + 1],
+                            minIdx: -1,
+                            sorted: [...sortedIndices],
+                            comp,
+                            swap,
+                            done: false,
+                            msg: `${arr[j + 1]} > ${arr[j]} 이므로 자리 교환!`
+                        };
+                    }
+                }
+                sortedIndices.push(n - 1 - i);
+            }
+            // 마지막 남은 첫 번째 원소도 정렬 완료 처리
+            sortedIndices.push(0);
+
+            yield {
+                arr: [...arr],
+                comparing: [],
+                swapping: [],
+                minIdx: -1,
+                sorted: [...sortedIndices],
+                comp,
+                swap,
+                done: true,
+                msg: `🎉 정렬 완료! (비교 ${comp}회, 교환 ${swap}회)`
+            };
+        }
+
+        /**
+         * 선택 정렬 제너레이터
+         * 최솟값을 탐색하는 비교 과정과 패스 마지막의 교환 과정을 명확히 분리하여 yield
+         */
+        function* createSelectionGenerator(arr) {
+            const n = arr.length;
+            let comp = 0;
+            let swap = 0;
+            const sortedIndices = [];
+
+            for (let i = 0; i < n - 1; i++) {
+                let minIdx = i;
+
+                yield {
+                    arr: [...arr],
+                    comparing: [],
+                    swapping: [],
+                    minIdx: minIdx,
+                    sorted: [...sortedIndices],
+                    comp,
+                    swap,
+                    done: false,
+                    msg: `${i + 1}번째 자리에 올 최솟값 탐색 시작 (현재 후보: ${arr[minIdx]})`
+                };
+
+                for (let j = i + 1; j < n; j++) {
+                    comp++;
+                    yield {
+                        arr: [...arr],
+                        comparing: [j],
+                        swapping: [],
+                        minIdx: minIdx,
+                        sorted: [...sortedIndices],
+                        comp,
+                        swap,
+                        done: false,
+                        msg: `현재 최솟값 후보(${arr[minIdx]})와 ${arr[j]} 비교`
+                    };
+
+                    if (arr[j] < arr[minIdx]) {
+                        minIdx = j;
+                        yield {
+                            arr: [...arr],
+                            comparing: [],
+                            swapping: [],
+                            minIdx: minIdx,
+                            sorted: [...sortedIndices],
+                            comp,
+                            swap,
+                            done: false,
+                            msg: `더 작은 값 발견! 최솟값 후보 변경 → ${arr[minIdx]}`
+                        };
+                    }
+                }
+
+                // 최솟값이 현재 위치(i)와 다르면 교환
+                if (minIdx !== i) {
+                    const temp = arr[i];
+                    arr[i] = arr[minIdx];
+                    arr[minIdx] = temp;
+                    swap++;
+
+                    yield {
+                        arr: [...arr],
+                        comparing: [],
+                        swapping: [i, minIdx],
+                        minIdx: -1,
+                        sorted: [...sortedIndices],
+                        comp,
+                        swap,
+                        done: false,
+                        msg: `최솟값 ${arr[i]}을(를) ${i + 1}번째 자리로 교환!`
+                    };
+                } else {
+                    yield {
+                        arr: [...arr],
+                        comparing: [],
+                        swapping: [],
+                        minIdx: i,
+                        sorted: [...sortedIndices],
+                        comp,
+                        swap,
+                        done: false,
+                        msg: `${arr[i]}이(가) 이미 최솟값이므로 교환 없음`
+                    };
+                }
+
+                sortedIndices.push(i);
+            }
+            sortedIndices.push(n - 1);
+
+            yield {
+                arr: [...arr],
+                comparing: [],
+                swapping: [],
+                minIdx: -1,
+                sorted: [...sortedIndices],
+                comp,
+                swap,
+                done: true,
+                msg: `🎉 정렬 완료! (비교 ${comp}회, 교환 ${swap}회)`
+            };
+        }
+
+        /**
+         * 막대 그래프 렌더링 함수
+         */
+        function renderBars(container, state) {
+            container.innerHTML = '';
+            const maxVal = 100;
+
+            state.arr.forEach((val, idx) => {
+                // 막대 색상 결정
+                let barColor = 'bg-sky-500'; // 기본
+                let textColor = 'text-white';
+                let ringClass = '';
+
+                if (state.sorted.includes(idx)) {
+                    barColor = 'bg-emerald-500';
+                }
+                if (state.minIdx === idx) {
+                    barColor = 'bg-purple-500';
+                    ringClass = 'ring-4 ring-purple-300';
+                }
+                if (state.comparing.includes(idx)) {
+                    barColor = 'bg-amber-400';
+                    textColor = 'text-amber-300';
+                    ringClass = 'ring-4 ring-amber-200';
+                }
+                if (state.swapping.includes(idx)) {
+                    barColor = 'bg-rose-500';
+                    textColor = 'text-rose-300';
+                    ringClass = 'ring-4 ring-rose-300 scale-105';
+                }
+
+                const heightPercent = Math.max(15, (val / maxVal) * 100);
+
+                const wrapper = document.createElement('div');
+                wrapper.className = 'flex flex-col items-center justify-end h-full flex-1';
+
+                // 막대 위 숫자 라벨 (TV 시인성을 위해 큼직하게 배치)
+                const label = document.createElement('span');
+                label.className = `text-xl md:text-3xl font-black mb-2 ${textColor}`;
+                label.textContent = val;
+
+                // 막대 본체
+                const bar = document.createElement('div');
+                bar.className = `w-full max-w-[54px] rounded-t-xl bar-transition shadow-md ${barColor} ${ringClass}`;
+                bar.style.height = `${heightPercent}%`;
+
+                wrapper.appendChild(label);
+                wrapper.appendChild(bar);
+                container.appendChild(wrapper);
+            });
+        }
+
+        /**
+         * 화면 전체 상태 업데이트
+         */
+        function updateUI() {
+            // 버블 정렬 UI 업데이트
+            elBubbleComp.textContent = bubbleState.current.comp;
+            elBubbleSwap.textContent = bubbleState.current.swap;
+            elBubbleStatus.textContent = bubbleState.current.msg;
+            renderBars(elBubbleBars, bubbleState.current);
+
+            if (bubbleState.current.done) {
+                elBubbleBadge.textContent = '완료!';
+                elBubbleBadge.className = 'px-4 py-1.5 rounded-full text-base md:text-lg font-black bg-emerald-500 text-slate-950';
+            } else if (isPlaying) {
+                elBubbleBadge.textContent = '정렬 중...';
+                elBubbleBadge.className = 'px-4 py-1.5 rounded-full text-base md:text-lg font-bold bg-sky-500 text-slate-950';
+            } else {
+                elBubbleBadge.textContent = '대기 중';
+                elBubbleBadge.className = 'px-4 py-1.5 rounded-full text-base md:text-lg font-bold bg-slate-700 text-slate-200';
+            }
+
+            // 선택 정렬 UI 업데이트
+            elSelectionComp.textContent = selectionState.current.comp;
+            elSelectionSwap.textContent = selectionState.current.swap;
+            elSelectionStatus.textContent = selectionState.current.msg;
+            renderBars(elSelectionBars, selectionState.current);
+
+            if (selectionState.current.done) {
+                elSelectionBadge.textContent = '완료!';
+                elSelectionBadge.className = 'px-4 py-1.5 rounded-full text-base md:text-lg font-black bg-emerald-500 text-slate-950';
+            } else if (isPlaying) {
+                elSelectionBadge.textContent = '정렬 중...';
+                elSelectionBadge.className = 'px-4 py-1.5 rounded-full text-base md:text-lg font-bold bg-sky-500 text-slate-950';
+            } else {
+                elSelectionBadge.textContent = '대기 중';
+                elSelectionBadge.className = 'px-4 py-1.5 rounded-full text-base md:text-lg font-bold bg-slate-700 text-slate-200';
+            }
+
+            // 둘 다 완료되었으면 자동 재생 중지
+            if (bubbleState.current.done && selectionState.current.done) {
+                if (isPlaying) {
+                    stopAutoPlay();
+                    return; // stopAutoPlay 내부에서 updateUI를 다시 호출하므로 여기서 종료
+                }
+                btnPlay.disabled = true;
+                btnStep.disabled = true;
+                btnPlay.classList.add('opacity-50', 'cursor-not-allowed');
+                btnStep.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        /**
+         * 시뮬레이터 초기화 (현재 initialArray 기준)
+         */
+        function resetSimulation() {
+            stopAutoPlay();
+
+            const initialSnapshot = (arr) => ({
+                arr: [...arr],
+                comparing: [],
+                swapping: [],
+                minIdx: -1,
+                sorted: [],
+                comp: 0,
+                swap: 0,
+                done: false,
+                msg: '준비 완료! [자동 실행] 또는 [한 단계 실행]을 눌러주세요.'
+            });
+
+            bubbleState = {
+                gen: createBubbleGenerator([...initialArray]),
+                current: initialSnapshot(initialArray)
+            };
+
+            selectionState = {
+                gen: createSelectionGenerator([...initialArray]),
+                current: initialSnapshot(initialArray)
+            };
+
+            btnPlay.disabled = false;
+            btnStep.disabled = false;
+            btnPlay.classList.remove('opacity-50', 'cursor-not-allowed');
+            btnStep.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            updateUI();
+        }
+
+        /**
+         * 한 단계 전진 실행
+         */
+        function stepForward() {
+            let moved = false;
+
+            if (!bubbleState.current.done) {
+                const nextB = bubbleState.gen.next();
+                if (!nextB.done) {
+                    bubbleState.current = nextB.value;
+                    moved = true;
+                }
+            }
+
+            if (!selectionState.current.done) {
+                const nextS = selectionState.gen.next();
+                if (!nextS.done) {
+                    selectionState.current = nextS.value;
+                    moved = true;
+                }
+            }
+
+            if (moved) {
+                updateUI();
+            }
+        }
+
+        /**
+         * 자동 재생 시작
+         */
+        function startAutoPlay() {
+            if (bubbleState.current.done && selectionState.current.done) return;
+            isPlaying = true;
+            btnPlay.innerHTML = '⏸️ 일시 정지';
+            btnPlay.classList.replace('bg-emerald-600', 'bg-rose-600');
+            btnPlay.classList.replace('hover:bg-emerald-500', 'hover:bg-rose-500');
+            updateUI();
+
+            const runLoop = () => {
+                if (!isPlaying) return;
+                stepForward();
+                if (isPlaying) {
+                    const delay = SPEED_MAP[speedSlider.value].delay;
+                    timerId = setTimeout(runLoop, delay);
+                }
+            };
+
+            const delay = SPEED_MAP[speedSlider.value].delay;
+            timerId = setTimeout(runLoop, delay);
+        }
+
+        /**
+         * 자동 재생 정지
+         */
+        function stopAutoPlay() {
+            isPlaying = false;
+            if (timerId) {
+                clearTimeout(timerId);
+                timerId = null;
+            }
+            btnPlay.innerHTML = '▶️ 자동 실행';
+            btnPlay.classList.replace('bg-rose-600', 'bg-emerald-600');
+            btnPlay.classList.replace('hover:bg-rose-500', 'hover:bg-emerald-500');
+            if (bubbleState && selectionState) {
+                updateUI();
+            }
+        }
+
+        // 이벤트 리스너 등록
+        btnNew.addEventListener('click', () => {
+            initialArray = generateRandomArray();
+            resetSimulation();
+        });
+
+        btnReset.addEventListener('click', () => {
+            resetSimulation();
+        });
+
+        btnPlay.addEventListener('click', () => {
+            if (isPlaying) {
+                stopAutoPlay();
+            } else {
+                startAutoPlay();
+            }
+        });
+
+        btnStep.addEventListener('click', () => {
+            if (isPlaying) {
+                stopAutoPlay();
+            }
+            stepForward();
+        });
+
+        speedSlider.addEventListener('input', (e) => {
+            const val = e.target.value;
+            speedLabel.textContent = `${SPEED_MAP[val].label}`;
+        });
+
+        // 초기 실행
+        window.addEventListener('DOMContentLoaded', () => {
+            initialArray = generateRandomArray();
+            speedLabel.textContent = `${SPEED_MAP[speedSlider.value].label}`;
+            resetSimulation();
+        });
+    </script>
+</body>
+</html>
